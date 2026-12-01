@@ -244,7 +244,7 @@ export default function PlansHome() {
               </span>
             </div>
 
-            <h1 className="mt-6 max-w-xl text-[42px] font-medium leading-[1.04] tracking-tight text-[#1A3A2A] dark:text-slate-50 sm:text-6xl xl:text-[68px]">
+            <h1 className="mt-6 max-w-xl text-[40px] font-medium leading-[1.04] tracking-tight text-[#1A3A2A] dark:text-slate-50 sm:text-6xl lg:text-[44px] xl:text-[56px]">
               Du trait de crayon
               <br />
               à la <span className="italic font-light text-[#3A7D44] dark:text-[#a6d39d]">maison</span> rêvée.

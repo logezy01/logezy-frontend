@@ -23,7 +23,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         toastOptions={{
           duration: 3000,
           style: {
-            fontFamily: 'DM Sans, sans-serif',
+            fontFamily: 'Inter, sans-serif',
             fontSize: '14px',
             background: savedTheme === 'dark' ? '#1A1A1A' : '#fff',
             color: savedTheme === 'dark' ? '#F1F5F9' : '#0F172A',

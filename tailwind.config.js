@@ -25,8 +25,8 @@ export default {
         paper: '#F8F6F0',
       },
       fontFamily: {
-        sans: ['"DM Sans"', 'sans-serif'],
-        display: ['"Playfair Display"', 'Georgia', 'serif'],
+        sans: ['"Inter"', 'sans-serif'],
+        display: ['"Outfit"', 'sans-serif'],
       },
       boxShadow: {
         card: '0 2px 8px rgba(39,50,40,0.05), 0 1px 2px rgba(39,50,40,0.04)',

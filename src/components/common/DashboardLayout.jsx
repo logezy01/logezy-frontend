@@ -121,7 +121,7 @@ const getRoleBadge = () => {
     : { background: '#f8f6f0' };
 
   return (
-    <div className="min-h-screen flex" style={{ fontFamily: '"DM Sans", sans-serif', background: dark ? '#101612' : '#f8f6f0' }}>
+    <div className="min-h-screen flex" style={{ fontFamily: '"Inter", sans-serif', background: dark ? '#101612' : '#f8f6f0' }}>
 
       <style>{`
         @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
