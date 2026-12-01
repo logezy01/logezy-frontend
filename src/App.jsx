@@ -34,6 +34,7 @@ const AgencyDetail = lazy(() => import('./pages/AgencyDetail'));
 const Plans = lazy(() => import('./pages/Plans'));
 const PlansHome = lazy(() => import('./pages/PlansHome'));
 const PlanDetail = lazy(() => import('./pages/PlanDetail'));
+const ProjectPlanShowcase = lazy(() => import('./pages/ProjectPlanShowcase'));
 const ArchitectsDirectory = lazy(() => import('./pages/ArchitectsDirectory'));
 const ArchitectPublicProfile = lazy(() => import('./pages/ArchitectPublicProfile'));
 const RequestPlan = lazy(() => import('./pages/RequestPlan'));
@@ -83,6 +84,7 @@ export default function App() {
         <Route path="/annonces/:id" element={<ListingDetail />} />
         <Route path="/plans" element={<PlansHome />} />
         <Route path="/plans/annonces" element={<Plans />} />
+        <Route path="/plans/projet-logezi-1" element={<ProjectPlanShowcase />} />
         <Route path="/plans/:id" element={<PlanDetail />} />
         <Route path="/architectes" element={<ArchitectsDirectory />} />
         <Route path="/architectes/:id" element={<ArchitectPublicProfile />} />

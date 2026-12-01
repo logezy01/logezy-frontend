@@ -416,6 +416,65 @@ export default function PlansHome() {
         </div>
       </section>
 
+      {/* ══ PROJET À LA UNE ══ */}
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <Link
+          to="/plans/projet-logezi-1#plans-2d"
+          className="group grid overflow-hidden rounded-[30px] border border-[#e9e6dc] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-[#2a352c] dark:bg-[#171f19] lg:grid-cols-2"
+        >
+          <div className="relative min-h-[280px] overflow-hidden bg-[#e8e8df] sm:min-h-[360px]">
+            <img
+              src="/plans/projet-logezi-1/vue-ensemble.png"
+              alt="Vue 3D d’ensemble du projet LOGEZI 1"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              loading="lazy"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#101812]/75 via-transparent to-[#101812]/15" />
+            <span className="absolute left-5 top-5 rounded-full border border-white/25 bg-black/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur-md">
+              Projet à la une
+            </span>
+            <div className="absolute bottom-4 right-4 w-[38%] max-w-[180px] rounded-2xl border border-white/70 bg-[#fbfaf6]/95 p-2 shadow-2xl backdrop-blur-md transition-transform duration-500 group-hover:-translate-y-1 sm:bottom-5 sm:right-5 sm:p-2.5">
+              <span className="mb-1.5 block text-center text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#3A7D44]">
+                Plan d’aménagement
+              </span>
+              <img
+                src="/plans/projet-logezi-1/plan-architecture-preview.png"
+                alt="Aperçu du plan 2D du projet LOGEZI 1"
+                className="aspect-[3/4] w-full rounded-lg bg-white object-contain"
+                loading="lazy"
+              />
+            </div>
+            <span className="absolute bottom-5 left-5 font-display text-xl font-semibold text-white sm:text-2xl">
+              Projet LOGEZI 1
+            </span>
+          </div>
+          <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-10">
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#3A7D44]">
+              Maison contemporaine
+            </span>
+            <h2 className="mt-3 font-display text-2xl font-bold leading-tight text-slate-900 dark:text-white sm:text-3xl">
+              Du jardin à la façade, découvrez le projet en 3D
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">
+              Parcourez les rendus extérieurs et consultez les documents de conception de cette maison.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {['3 chambres', 'Garage', 'Terrasse'].map((feature) => (
+                <span
+                  key={feature}
+                  className="rounded-full bg-[#3A7D44]/10 px-3 py-1.5 text-xs font-semibold text-[#2f6839] dark:bg-[#3A7D44]/20 dark:text-[#a6d39d]"
+                >
+                  {feature}
+                </span>
+              ))}
+            </div>
+            <span className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[#3A7D44] transition group-hover:gap-3 dark:text-[#a6d39d]">
+              Voir le projet et les plans <ArrowRight size={16} />
+            </span>
+          </div>
+        </Link>
+      </section>
+
       {/* ══ STYLES ══ */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="mb-8">
