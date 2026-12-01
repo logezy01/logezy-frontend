@@ -9,6 +9,7 @@ import NotFound from './pages/NotFound';
 
 // Lazy loading — chaque page est chargée seulement quand nécessaire
 const Home = lazy(() => import('./pages/Home'));
+const Assistant = lazy(() => import('./pages/Assistant'));
 const Listings = lazy(() => import('./pages/Listings'));
 const ListingDetail = lazy(() => import('./pages/ListingDetail'));
 const Privacy = lazy(() => import('./pages/Privacy'));
@@ -77,6 +78,7 @@ export default function App() {
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/assistant" element={<Assistant />} />
         <Route path="/annonces" element={<Listings />} />
         <Route path="/annonces/:id" element={<ListingDetail />} />
         <Route path="/plans" element={<PlansHome />} />

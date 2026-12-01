@@ -1,13 +1,13 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, MapPin, Shield, TrendingUp, ArrowRight, CheckCircle, ChevronRight, Zap, Star, Play, Phone, Mail, Home as HomeIcon, Key, Tag, Flame, Users } from 'lucide-react';
+import { Search, MapPin, Shield, TrendingUp, ArrowRight, CheckCircle, ChevronRight, Zap, Phone, Mail, Home as HomeIcon, Key, Tag } from 'lucide-react';
 import Navbar from '../components/common/Navbar';
 import ListingCard from '../components/common/ListingCard';
 import Logo from '../components/common/Logo';
 import api from '../lib/axios';
-import useAuthStore from '../store/authStore';
 import SkeletonCard from '../components/common/SkeletonCard';
 import { LISTING_CATEGORIES } from '../data/listingCategories';
+import CinematicHeroScene from '../components/home/CinematicHeroScene';
 
 // ── Hook InView ───────────────────────────────────────────────
 function useInView(threshold = 0.1) {
@@ -44,72 +44,14 @@ function AnimatedSection({ children, className = '', delay = 0 }) {
     </div>
   );
 }
-// ── Compteur animé ────────────────────────────────────────────
-function Counter({ target, suffix = '' }) {
-  const [count, setCount] = useState(0);
-  const [ref, inView] = useInView();
-  useEffect(() => {
-    if (!inView) return;
-    let start = 0;
-    const step = target / 60;
-    const timer = setInterval(() => {
-      start += step;
-      if (start >= target) { setCount(target); clearInterval(timer); }
-      else setCount(Math.floor(start));
-    }, 20);
-    return () => clearInterval(timer);
-  }, [inView, target]);
-  return <span ref={ref}>{count}{suffix}</span>;
-}
-
-// ── Carte flottante 3D ────────────────────────────────────────
-function FloatingCard({ children, style = {} }) {
-  return (
-    <div style={style}>
-      {children}
-    </div>
-  );
-}
-
 const CITIES = ['Cotonou', 'Porto-Novo', 'Parakou', 'Abomey-Calavi', 'Bohicon', 'Natitingou', 'Ouidah', 'Lokossa'];
-const HERO_IMAGES = [
-
-  'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1920&q=80',
-  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1920&q=80',
-  'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1920&q=80',
-  'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=1920&q=80',
-  'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=1920&q=80',
-];
 
 export default function Home() {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchCity, setSearchCity] = useState('');
   const [searchType, setSearchType] = useState('');
-  const [heroIndex, setHeroIndex] = useState(0);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const heroRef = useRef(null);
   const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuthStore();
-
-  useEffect(() => {
-    const timer = setInterval(() => setHeroIndex(prev => (prev + 1) % HERO_IMAGES.length), 5000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      if (!heroRef.current) return;
-      const rect = heroRef.current.getBoundingClientRect();
-      setMousePos({
-        x: ((e.clientX - rect.left) / rect.width - 0.5) * 20,
-        y: ((e.clientY - rect.top) / rect.height - 0.5) * 10,
-      });
-    };
-    const hero = heroRef.current;
-    hero?.addEventListener('mousemove', handleMouseMove);
-    return () => hero?.removeEventListener('mousemove', handleMouseMove);
-  }, []);
 
   useEffect(() => {
     const fetchListings = async () => {
@@ -142,17 +84,9 @@ export default function Home() {
           from { opacity: 0; transform: translateX(-60px) rotateY(-10deg); }
           to { opacity: 1; transform: translateX(0) rotateY(0deg); }
         }
-        @keyframes slideInRight {
-          from { opacity: 0; transform: translateX(60px) rotateY(10deg); }
-          to { opacity: 1; transform: translateX(0) rotateY(0deg); }
-        }
         @keyframes fadeInUp {
           from { opacity: 0; transform: translateY(40px); }
           to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes rotateIn {
-          from { opacity: 0; transform: rotate(-10deg) scale(0.8); }
-          to { opacity: 1; transform: rotate(0deg) scale(1); }
         }
         @keyframes shimmer {
           0% { background-position: -200% center; }
@@ -167,15 +101,6 @@ export default function Home() {
           50% { background-position: 100% 50%; }
           100% { background-position: 0% 50%; }
         }
-        @keyframes typewriter {
-          from { width: 0; }
-          to { width: 100%; }
-        }
-        @keyframes kenburns {
-          0% { transform: scale(1); }
-          100% { transform: scale(1.08); }
-        }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
         .shimmer-green {
           color: #c8d8bf;
           -webkit-text-fill-color: currentColor;
@@ -223,206 +148,145 @@ export default function Home() {
           width: 48px !important;
         }
         .hero-text { animation: slideInLeft 1s cubic-bezier(0.23, 1, 0.32, 1) both; }
-        .hero-img { animation: slideInRight 1.2s cubic-bezier(0.23, 1, 0.32, 1) 0.3s both; }
-        .stat-badge { animation: fadeInUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) both; }
-        .perspective-1000 { perspective: 1000px; }
+        .home-hero {
+          min-height: max(760px, 100svh);
+          padding: 124px 0 76px;
+          isolation: isolate;
+        }
+        .home-hero-backdrop {
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          pointer-events: none;
+          background:
+            linear-gradient(90deg, rgba(5, 14, 11, 0.96) 0%, rgba(5, 14, 11, 0.87) 25%, rgba(5, 14, 11, 0.59) 44%, rgba(5, 14, 11, 0.13) 72%, rgba(5, 14, 11, 0.04) 100%),
+            linear-gradient(0deg, rgba(5, 14, 11, 0.56) 0%, transparent 33%, transparent 70%, rgba(5, 14, 11, 0.32) 100%);
+        }
+        .home-hero-content {
+          position: relative;
+          z-index: 2;
+          width: min(1280px, 100%);
+          margin: 0 auto;
+          padding: 0 24px;
+        }
+        .home-hero-copy { max-width: 650px; }
+        @media (max-width: 1023px) {
+          .home-hero { min-height: max(760px, 100svh); padding: 112px 0 68px; }
+          .home-hero-backdrop {
+            background:
+              linear-gradient(90deg, rgba(5, 14, 11, 0.91) 0%, rgba(5, 14, 11, 0.77) 48%, rgba(5, 14, 11, 0.38) 100%),
+              linear-gradient(0deg, rgba(5, 14, 11, 0.65) 0%, transparent 45%, rgba(5, 14, 11, 0.35) 100%);
+          }
+        }
+        @media (max-width: 639px) {
+          .home-hero { min-height: max(780px, 100svh); padding: 102px 0 76px; }
+          .home-hero-content { padding: 0 20px; }
+          .home-hero-backdrop {
+            background:
+              linear-gradient(90deg, rgba(5, 14, 11, 0.94) 0%, rgba(5, 14, 11, 0.83) 58%, rgba(5, 14, 11, 0.55) 100%),
+              linear-gradient(0deg, rgba(5, 14, 11, 0.76) 0%, transparent 58%, rgba(5, 14, 11, 0.42) 100%);
+          }
+          .home-hero-search { background: rgba(255,255,255,0.11) !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hero-text { animation: none; }
+        }
       `}</style>
 
       <Navbar />
 
 
 
-      {/* ══ HERO 3D ════════════════════════════════════════════ */}
-      <section ref={heroRef} className="relative min-h-screen flex items-center overflow-hidden"
-        style={{ background: 'linear-gradient(135deg, #050A10 0%, #0A1520 40%, #071210 100%)' }}>
+      {/* ══ HERO CINÉMATIQUE ═══════════════════════════════════ */}
+      <section className="home-hero relative flex items-center overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, #14221a 0%, #7d8270 48%, #17231b 100%)' }}>
+        <CinematicHeroScene />
+        <div className="home-hero-backdrop" aria-hidden="true" />
 
-        {/* Images de fond avec parallaxe */}
-        <div className="absolute inset-0 z-0">
-          {HERO_IMAGES.map((img, i) => (
-            <div key={i} className="absolute inset-0"
-              style={{
-                opacity: heroIndex === i ? 1 : 0,
-                transition: 'opacity 1.5s ease',
-              }}>
-              <img
-                src={img}
-                alt=""
-                className="w-full h-full object-cover"
-                style={{
-                  transform: `translate(${mousePos.x * 0.02}px, ${mousePos.y * 0.02}px)`,
-                  animation: heroIndex === i ? 'kenburns 6s ease-out forwards' : 'none',
-                  transition: 'transform 0.1s ease',
-                }}
-              />
-            </div>
-          ))}
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(115deg, rgba(3,7,12,0.95) 0%, rgba(5,10,16,0.82) 35%, rgba(5,10,16,0.55) 65%, rgba(5,10,16,0.35) 100%)' }} />
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 20% 40%, rgba(5,10,16,0.3) 0%, transparent 60%)' }} />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(3,7,12,0.85) 0%, rgba(3,7,12,0.3) 35%, transparent 60%)' }} />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(3,7,12,0.5) 0%, transparent 20%)' }} />
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 15% 85%, rgba(58,125,68,0.12) 0%, transparent 45%)' }} />
-        </div>
-
-        <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 1,
-          backgroundImage: 'linear-gradient(rgba(58,125,68,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(58,125,68,0.03) 1px, transparent 1px)',
-          backgroundSize: '60px 60px',
-        }} />
-
-        <div className="absolute pointer-events-none" style={{ top: '10%', left: '5%', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(58,125,68,0.15) 0%, transparent 70%)', zIndex: 1 }} />
-        <div className="absolute pointer-events-none" style={{ bottom: '10%', right: '5%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(59,130,246,0.1) 0%, transparent 70%)', zIndex: 1 }} />
-
-        <div className="relative w-full max-w-7xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-12 items-center" style={{ zIndex: 3 }}>
-
-          <div className="hero-text">
-
-            <div className="mb-5" style={{ perspective: '1000px' }}>
-              <h1 className="font-display font-semibold" style={{ fontSize: 'clamp(2.8rem, 7vw, 5.5rem)', color: 'white', lineHeight: 1.04, letterSpacing: '-0.04em' }}>
-                Trouvez votre
-                <span className="block shimmer-green">maison idéale</span>
-                <span style={{ color: 'white' }}>au Bénin</span>
-              </h1>
+        <div className="home-hero-content">
+          <div className="home-hero-copy hero-text">
+            <div className="inline-flex items-center gap-2 mb-6 px-3 py-1.5 rounded-full text-xs font-bold"
+              style={{ background: 'rgba(159,205,151,0.1)', color: '#b5d7ac', border: '1px solid rgba(159,205,151,0.2)', letterSpacing: '0.04em' }}>
+              <MapPin size={13} />
+              L’IMMOBILIER, AU CŒUR DU BÉNIN
             </div>
 
-            <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '1.05rem', fontWeight: 400, lineHeight: 1.6, marginBottom: '2.25rem', maxWidth: 420, letterSpacing: '-0.01em' }}>
-              Des milliers d'annonces vérifiées, partout au Bénin.
+            <h1 className="font-display font-semibold" style={{
+              fontSize: 'clamp(2.8rem, 5.8vw, 5.4rem)', color: '#fffdf5',
+              lineHeight: 1.02, letterSpacing: '-0.045em', maxWidth: 680,
+            }}>
+              Le bon logement.
+              <span className="block shimmer-green">Le bon choix.</span>
+            </h1>
+
+            <p style={{
+              color: 'rgba(245,246,235,0.66)', fontSize: '1.05rem', lineHeight: 1.7,
+              margin: '1.35rem 0 2rem', maxWidth: 460,
+            }}>
+              Explorez des annonces vérifiées, comparez les possibilités et trouvez votre place au Bénin.
             </p>
 
-            {/* Tabs */}
-            <div className="inline-flex mb-5 p-1 gap-1 liquid-glass-dark glass-pill">
+            <div className="inline-flex mb-3 p-1 gap-1 rounded-2xl"
+              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.09)' }}>
               {[
                 { value: '', label: 'Tout voir', icon: null },
-                { value: 'location', label: 'Location', icon: Key },
-                { value: 'vente', label: 'Vente', icon: Tag },
-              ].map(t => (
-                <button key={t.value} onClick={() => setSearchType(t.value)}
-                  className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-300"
+                { value: 'location', label: 'Louer', icon: Key },
+                { value: 'vente', label: 'Acheter', icon: Tag },
+              ].map((tab) => (
+                <button key={tab.value} type="button" onClick={() => setSearchType(tab.value)}
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all"
                   style={{
-                    background: searchType === t.value ? 'white' : 'transparent',
-                    color: searchType === t.value ? '#3A7D44' : 'rgba(255,255,255,0.7)',
-                    boxShadow: searchType === t.value ? '0 4px 20px rgba(0,0,0,0.2)' : 'none',
-                    transform: searchType === t.value ? 'scale(1.02)' : 'scale(1)',
+                    background: searchType === tab.value ? '#f5f1e5' : 'transparent',
+                    color: searchType === tab.value ? '#315e3a' : 'rgba(255,255,255,0.68)',
                   }}>
-                  {t.icon && <t.icon size={14} strokeWidth={2.5} />}
-                  {t.label}
+                  {tab.icon && <tab.icon size={14} strokeWidth={2.3} />}
+                  {tab.label}
                 </button>
               ))}
             </div>
 
-            {/* Barre de recherche 3D — glassmorphism */}
-                    <form onSubmit={handleSearch} className="mb-6 max-w-xl">
-              <div
-                className="flex flex-col md:flex-row gap-2 p-2 liquid-glass-dark glass-squircle"
-                style={{ transition: 'all 0.35s cubic-bezier(0.23,1,0.32,1)' }}
-                onFocus={(e) => { e.currentTarget.style.borderColor = 'rgba(74,222,128,0.6)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-              >
-                <div className="flex items-center gap-3 flex-1 px-4 py-1">
-                  <MapPin size={18} className="text-emerald-400 shrink-0" />
-                  <select value={searchCity} onChange={e => setSearchCity(e.target.value)}
+            <form onSubmit={handleSearch} className="mb-5 max-w-xl">
+              <div className="home-hero-search flex flex-col sm:flex-row gap-2 p-2 rounded-2xl"
+                style={{
+                  background: 'rgba(255,255,255,0.09)', border: '1px solid rgba(255,255,255,0.17)',
+                  backdropFilter: 'blur(16px)', transition: 'border-color 0.25s, transform 0.25s',
+                }}
+                onFocus={(event) => { event.currentTarget.style.borderColor = 'rgba(177,220,163,0.62)'; }}
+                onBlur={(event) => { event.currentTarget.style.borderColor = 'rgba(255,255,255,0.17)'; }}>
+                <label className="flex items-center gap-3 flex-1 px-4 py-1">
+                  <MapPin size={18} className="text-emerald-300 shrink-0" />
+                  <span className="sr-only">Choisir une ville</span>
+                  <select value={searchCity} onChange={(event) => setSearchCity(event.target.value)}
                     className="flex-1 text-white text-sm outline-none bg-transparent font-medium py-2"
                     style={{ colorScheme: 'dark' }}>
                     <option value="" style={{ color: '#0F172A' }}>Toutes les villes</option>
-                    {CITIES.map(c => <option key={c} value={c} style={{ color: '#0F172A' }}>{c}</option>)}
+                    {CITIES.map((city) => <option key={city} value={city} style={{ color: '#0F172A' }}>{city}</option>)}
                   </select>
-                </div>
-                <button type="submit" className="btn-3d bg-[#3A7D44] hover:bg-[#2D6235] text-white font-bold px-8 py-3.5 rounded-xl flex items-center gap-2 justify-center">
+                </label>
+                <button type="submit" className="btn-3d bg-[#3A7D44] hover:bg-[#2D6235] text-white font-bold px-7 py-3.5 rounded-xl flex items-center gap-2 justify-center">
                   <Search size={16} />
                   Rechercher
                 </button>
               </div>
             </form>
 
-            {/* Villes populaires */}
             <div className="flex flex-wrap items-center gap-2 mb-8">
-              <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12 }}>Populaire :</span>
-              {['Cotonou', 'Porto-Novo', 'Abomey-Calavi', 'Parakou'].map((city, i) => (
-                <button key={city} onClick={() => navigate(`/annonces?city=${city}`)}
-                  style={{
-                    fontSize: 12, color: 'rgba(255,255,255,0.7)',
-                    background: 'rgba(255,255,255,0.08)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    borderRadius: 100, padding: '6px 14px',
-                    transition: 'all 0.35s cubic-bezier(0.23,1,0.32,1)',
-                    animation: `fadeInUp 0.5s ease ${0.8 + i * 0.1}s both`,
-                  }}
-                  onMouseEnter={e => { e.target.style.background = 'rgba(58,125,68,0.3)'; e.target.style.borderColor = 'rgba(58,125,68,0.5)'; e.target.style.color = 'white'; }}
-                  onMouseLeave={e => { e.target.style.background = 'rgba(255,255,255,0.08)'; e.target.style.borderColor = 'rgba(255,255,255,0.12)'; e.target.style.color = 'rgba(255,255,255,0.7)'; }}>
+              <span style={{ color: 'rgba(255,255,255,0.44)', fontSize: 12 }}>Explorer :</span>
+              {['Cotonou', 'Porto-Novo', 'Abomey-Calavi', 'Parakou'].map((city) => (
+                <button key={city} type="button" onClick={() => navigate(`/annonces?city=${encodeURIComponent(city)}`)}
+                  className="rounded-full px-3.5 py-1.5 text-xs transition-colors hover:bg-white/15"
+                  style={{ color: 'rgba(255,255,255,0.76)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}>
                   {city}
                 </button>
               ))}
             </div>
 
-            {/* Stats inline */}
-            <div className="flex items-center gap-6">
-              {[
-                { value: '500+', label: 'Annonces' },
-                { value: '12', label: 'Villes' },
-                { value: '1000+', label: 'Utilisateurs' },
-              ].map((s, i) => (
-                <div key={i} className="stat-badge text-center" style={{ animationDelay: `${1 + i * 0.15}s` }}>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#4ade80' }}>{s.value}</div>
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>{s.label}</div>
-                </div>
-              ))}
+            <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm" style={{ color: 'rgba(255,255,255,0.66)' }}>
+              <span className="inline-flex items-center gap-2"><CheckCircle size={15} color="#a6d39d" /> Annonces vérifiées</span>
+              <span className="inline-flex items-center gap-2"><HomeIcon size={15} color="#a6d39d" /> Location & vente</span>
+              <span className="inline-flex items-center gap-2"><MapPin size={15} color="#a6d39d" /> Partout au Bénin</span>
             </div>
           </div>
-
-          {/* Visuel droit — Stats premium */}
-          <div className="hero-img hidden lg:flex flex-col gap-4 items-end justify-center relative">
-
-            <FloatingCard style={{ alignSelf: 'flex-start' }}>
-              <div style={{ background: 'rgba(10,20,15,0.85)', backdropFilter: 'blur(20px)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 16, padding: '16px 20px', minWidth: 200 }}>
-                <div className="flex items-center gap-1.5" style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, marginBottom: 6 }}>
-                  <Star size={12} /> Satisfaction clients
-                </div>
-                <div style={{ display: 'flex', gap: 2, marginBottom: 4 }}>
-                  {[...Array(5)].map((_, i) => <Star key={i} size={16} fill="#FCD34D" color="#FCD34D" />)}
-                </div>
-                <div style={{ color: 'white', fontSize: 22, fontWeight: 900 }}>98%</div>
-              </div>
-            </FloatingCard>
-
-            <FloatingCard>
-              <div className="liquid-glass-dark glass-squircle-sm" style={{ padding: '16px 20px', minWidth: 200 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#4ade80' }} className="animate-pulse" />
-                  <span style={{ color: '#4ade80', fontSize: 11, fontWeight: 700 }}>EN DIRECT</span>
-                </div>
-                <div className="flex items-center gap-1.5" style={{ color: 'white', fontSize: 13, fontWeight: 700, marginTop: 4 }}>
-                  <Flame size={14} className="text-orange-400" />
-                  +12 annonces aujourd'hui
-                </div>
-              </div>
-            </FloatingCard>
-
-            <FloatingCard style={{ alignSelf: 'flex-start' }}>
-              <div className="liquid-glass-dark glass-squircle-sm" style={{ padding: '16px 20px', minWidth: 200 }}>
-                <div className="flex items-center gap-1.5" style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, marginBottom: 4 }}>
-                  <Users size={12} /> Utilisateurs actifs
-                </div>
-                <div style={{ color: '#a78bfa', fontSize: 24, fontWeight: 900 }}>1 000+</div>
-              </div>
-            </FloatingCard>
-          </div>
-        </div>
-
-        {/* Indicateurs slider */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-2" style={{ zIndex: 5 }}>
-          {HERO_IMAGES.map((_, i) => (
-            <button key={i} onClick={() => setHeroIndex(i)}
-              style={{
-                width: heroIndex === i ? 24 : 8, height: 8,
-                borderRadius: 100,
-                background: heroIndex === i ? '#4ade80' : 'rgba(255,255,255,0.3)',
-                border: 'none', cursor: 'pointer',
-                transition: 'all 0.3s ease',
-              }} />
-          ))}
-        </div>
-
-        <div className="absolute bottom-10 right-8 hidden lg:flex flex-col items-center gap-2" style={{ zIndex: 5 }}>
-          <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, letterSpacing: 2, writingMode: 'vertical-rl' }}>SCROLL</div>
-          <div style={{ width: 1, height: 40, background: 'linear-gradient(to bottom, rgba(74,222,128,0.5), transparent)', animation: 'float3d 2s ease-in-out infinite' }} />
         </div>
       </section>
 

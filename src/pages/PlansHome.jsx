@@ -1,11 +1,47 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Search, Building2, DraftingCompass, ClipboardList, ArrowRight,
-  Bed, Maximize, Layers, CheckCircle, MessageSquare, Sparkles, UserRound
+  Bed, Maximize, Layers, CheckCircle, MessageSquare, Sparkles, UserRound,
+  Pause, Play, RotateCcw, Ruler
 } from 'lucide-react';
 import PlansNavbar from '../components/common/PlansNavbar';
 import api from '../lib/axios';
+
+const ArchitectScene = lazy(() => import('../components/plans/ArchitectScene'));
+
+const HERO_MODELS = [
+  { name: 'Villa Horizon', shortName: 'Horizon', detail: 'Maison familiale · toiture à deux pans' },
+  { name: 'Cube Moderne', shortName: 'Cube', detail: 'Volumes épurés · grandes ouvertures' },
+  { name: 'Maison Atelier en L', shortName: 'Maison en L', detail: 'Patio central · aile attenante' },
+];
+
+const HERO_PHASES = [
+  {
+    title: 'Esquisse',
+    short: 'Le plan se dessine au crayon',
+    description: 'Les murs, les circulations et les ouvertures apparaissent sur le plan.',
+    icon: DraftingCompass,
+  },
+  {
+    title: 'Élévation',
+    short: 'Les murs s’élèvent du papier',
+    description: 'Les murs prennent du volume et s’élèvent progressivement.',
+    icon: Layers,
+  },
+  {
+    title: 'Toiture',
+    short: 'La toiture se met en place',
+    description: 'La toiture vient coiffer la maquette et révéler ses lignes.',
+    icon: Building2,
+  },
+  {
+    title: 'Finitions',
+    short: 'La maison prend vie',
+    description: 'Les détails s’installent avant que le cycle ne recommence.',
+    icon: Sparkles,
+  },
+];
 
 const STYLES = [
   { value: 'moderne', label: 'Moderne' },
@@ -14,34 +50,6 @@ const STYLES = [
   { value: 'minimaliste', label: 'Minimaliste' },
   { value: 'africain', label: 'Africain' },
   { value: 'bioclimatique', label: 'Bioclimatique' },
-];
-
-const HERO_PLAN_IMAGES = [
-  {
-    src: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=80',
-    alt: 'Maison moderne',
-    label: 'Moderne',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80',
-    alt: 'Intérieur de maison',
-    label: 'Interieur',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80',
-    alt: 'Villa contemporaine',
-    label: 'Villa',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1523217582562-09d0def993a6?auto=format&fit=crop&w=900&q=80',
-    alt: 'Plan architectural',
-    label: 'Blueprint',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=900&q=80',
-    alt: 'Maison de luxe',
-    label: 'Luxe',
-  },
 ];
 
 function formatPrice(price) {
@@ -80,10 +88,30 @@ function PlanPreviewCard({ plan }) {
 
 export default function PlansHome() {
   const navigate = useNavigate();
+  const [styleIndex, setStyleIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [phase, setPhase] = useState(0);
+  const [seek, setSeek] = useState(null);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ plans: 0, architects: 0 });
   const [search, setSearch] = useState({ style: '', bedrooms: '' });
+  const selectedModel = HERO_MODELS[styleIndex];
+  const PhaseIcon = HERO_PHASES[phase].icon;
+
+  const goToPhase = (index) => {
+    setPaused(false);
+    setSeek((current) => ({ phase: index, nonce: (current?.nonce ?? 0) + 1 }));
+  };
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => setReducedMotion(preference.matches);
+    updatePreference();
+    preference.addEventListener('change', updatePreference);
+    return () => preference.removeEventListener('change', updatePreference);
+  }, []);
 
   useEffect(() => {
     const load = async () => {
@@ -117,6 +145,52 @@ export default function PlansHome() {
   return (
     <div className="min-h-screen bg-paper dark:bg-[#101612]">
       <style>{`
+        .plan-blueprint-grid {
+          background-image:
+            linear-gradient(to right, rgba(58,125,68,0.055) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(58,125,68,0.055) 1px, transparent 1px);
+          background-size: 34px 34px;
+        }
+        .plan-blueprint-grid-fine {
+          background-image:
+            linear-gradient(to right, rgba(58,125,68,0.04) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(58,125,68,0.04) 1px, transparent 1px);
+          background-size: 17px 17px;
+        }
+        .plans-hero-overlay {
+          background: linear-gradient(90deg, rgba(248,246,240,0.98) 0%, rgba(248,246,240,0.94) 36%, rgba(248,246,240,0.74) 55%, rgba(248,246,240,0.14) 100%);
+        }
+        .dark .plans-hero-overlay {
+          background: linear-gradient(90deg, rgba(16,22,18,0.98) 0%, rgba(16,22,18,0.94) 36%, rgba(16,22,18,0.76) 55%, rgba(16,22,18,0.22) 100%);
+        }
+        .plans-hero-vignette {
+          background: linear-gradient(0deg, rgba(248,246,240,0.7), transparent 42%);
+        }
+        .dark .plans-hero-vignette {
+          background: linear-gradient(0deg, rgba(16,22,18,0.68), transparent 42%);
+        }
+        @media (max-width: 767px) {
+          .plans-hero-overlay {
+            background: linear-gradient(180deg, rgba(248,246,240,0.91) 0%, rgba(248,246,240,0.84) 56%, rgba(248,246,240,0.3) 100%);
+          }
+          .dark .plans-hero-overlay {
+            background: linear-gradient(180deg, rgba(16,22,18,0.94) 0%, rgba(16,22,18,0.86) 56%, rgba(16,22,18,0.34) 100%);
+          }
+          .plans-hero-vignette {
+            background: linear-gradient(0deg, rgba(248,246,240,0.38), transparent 42%);
+          }
+          .dark .plans-hero-vignette {
+            background: linear-gradient(0deg, rgba(16,22,18,0.38), transparent 42%);
+          }
+        }
+        @keyframes plan-rise-in {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .plan-rise-in { animation: plan-rise-in 0.45s ease-out both; }
+        @media (prefers-reduced-motion: reduce) {
+          .plan-rise-in { animation: none; }
+        }
         .liquid-glass {
           position: relative;
           background: rgba(255,255,255,0.6);
@@ -137,102 +211,206 @@ export default function PlansHome() {
           border: 1px solid rgba(255,255,255,0.14);
           box-shadow: 0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12);
         }
-        @keyframes plansFloat {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-        }
       `}</style>
 
       <PlansNavbar />
 
-      {/* ══ HERO ══ */}
-      <section className="relative overflow-hidden bg-[#071410]">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: "url('/plans-hero-blueprint.png')",
-            opacity: 0.48,
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#071410]/90 via-[#071410]/65 to-[#071410]/45" />
-        <div className="absolute inset-0 opacity-40" style={{
-          backgroundImage: 'radial-gradient(circle at 20% 20%, rgba(58,125,68,0.35) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(74,222,128,0.15) 0%, transparent 50%)',
-        }} />
-        <div className="absolute inset-0" style={{
-          backgroundImage: 'linear-gradient(rgba(58,125,68,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(58,125,68,0.04) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }} />
+      <section id="atelier" className="plan-blueprint-grid relative isolate min-h-[100svh] overflow-hidden bg-paper text-[#1A3A2A] dark:bg-[#101612] dark:text-slate-100">
+        <div className="pointer-events-none absolute inset-0 z-0">
+          <Suspense fallback={<div className="absolute inset-0 bg-paper dark:bg-[#101612]" />}>
+            <ArchitectScene
+              styleIndex={styleIndex}
+              paused={paused}
+              reducedMotion={reducedMotion}
+              seek={seek}
+              onPhaseChange={setPhase}
+              fullBleed
+            />
+          </Suspense>
+        </div>
+        <div className="plans-hero-overlay pointer-events-none absolute inset-0 z-[1]" aria-hidden="true" />
+        <div className="plans-hero-vignette pointer-events-none absolute inset-0 z-[1]" aria-hidden="true" />
+        <div className="plan-blueprint-grid-fine pointer-events-none absolute inset-0 z-[2] opacity-20" aria-hidden="true" />
 
-        <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-16 sm:px-6 lg:px-8 lg:pb-24 lg:pt-20">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#4ade80]/20 bg-[#3A7D44]/15 px-3 py-1.5 text-xs font-semibold text-[#4ade80]">
-            <Sparkles size={14} />
-            Logezy Plans
-          </div>
+        <div className="relative z-10 mx-auto grid min-h-[100svh] max-w-7xl items-center gap-12 px-4 pb-24 pt-28 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:py-24">
+          <div className="flex flex-col justify-center lg:col-span-5 lg:pr-3">
+            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#1A3A2A]/12 bg-white/70 py-1.5 pl-3 pr-4 backdrop-blur dark:border-white/10 dark:bg-[#101612]/65">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-[#3A7D44] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#3A7D44]" />
+              </span>
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1A3A2A]/70 dark:text-slate-200">
+                Atelier Logezy <span className="text-[#3A7D44] dark:text-[#a6d39d]">· {HERO_PHASES[phase].title}</span>
+              </span>
+            </div>
 
-          <h1 className="font-display max-w-2xl text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
-            Trouvez le plan de <span className="text-[#4ade80]">votre future maison</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-white/60 sm:text-base">
-            Des centaines de plans conçus par des architectes vérifiés au Bénin. Parcourez, comparez, ou demandez un plan sur mesure.
-          </p>
+            <h1 className="mt-6 max-w-xl text-[42px] font-medium leading-[1.04] tracking-tight text-[#1A3A2A] dark:text-slate-50 sm:text-6xl xl:text-[68px]">
+              Du trait de crayon
+              <br />
+              à la <span className="italic font-light text-[#3A7D44] dark:text-[#a6d39d]">maison</span> rêvée.
+            </h1>
+            <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-[#1A3A2A]/70 dark:text-slate-300 sm:text-base">
+              Découvrez le travail de nos architectes : le plan se dessine, les murs s’élèvent et la maquette prend forme, en boucle.
+            </p>
 
-          {/* Barre de recherche */}
-          <form onSubmit={handleSearch} className="liquid-glass-dark mt-8 flex max-w-xl flex-col gap-2 rounded-[22px] p-2 sm:flex-row">
-            <select
-              value={search.style}
-              onChange={(e) => setSearch(p => ({ ...p, style: e.target.value }))}
-              className="h-12 flex-1 rounded-[14px] bg-transparent px-4 text-sm text-white outline-none [&>option]:text-slate-900"
-            >
-              <option value="">Tous les styles</option>
-              {STYLES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-            <select
-              value={search.bedrooms}
-              onChange={(e) => setSearch(p => ({ ...p, bedrooms: e.target.value }))}
-              className="h-12 flex-1 rounded-[14px] bg-transparent px-4 text-sm text-white outline-none [&>option]:text-slate-900"
-            >
-              <option value="">Chambres</option>
-              {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}+ chambres</option>)}
-            </select>
-            <button type="submit"
-              className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-[#3A7D44] px-6 text-sm font-bold text-white transition hover:bg-[#2D6235]">
-              <Search size={16} />
-              Rechercher
-            </button>
-          </form>
-
-          <div className="mt-10 grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {HERO_PLAN_IMAGES.map((image, index) => (
-              <div
-                key={image.label}
-                className={`group relative overflow-hidden rounded-[22px] border border-white/15 bg-white/5 shadow-[0_16px_36px_rgba(15,23,42,0.18)] backdrop-blur-sm ${index === 0 ? 'lg:translate-y-6' : index === 1 ? 'lg:translate-y-12' : index === 2 ? 'lg:-translate-y-2' : index === 3 ? 'lg:translate-y-8' : 'lg:-translate-y-4'}`}
-                style={{ animation: `plansFloat 7s ease-in-out infinite`, animationDelay: `${index * 0.6}s` }}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => goToPhase(0)}
+                className="group inline-flex items-center gap-2.5 rounded-full bg-[#3A7D44] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-[#3A7D44]/20 transition hover:bg-[#2D6235]"
               >
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  className="h-28 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-32 lg:h-36"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent p-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/90">{image.label}</span>
-                </div>
+                <RotateCcw size={16} className="transition-transform duration-500 group-hover:-rotate-180" />
+                Revoir la boucle
+              </button>
+              <Link
+                to="/plans/annonces"
+                className="inline-flex items-center gap-2 rounded-full border border-[#1A3A2A]/20 bg-white/65 px-5 py-3 text-sm font-bold text-[#1A3A2A] transition hover:border-[#3A7D44]/50 hover:bg-white dark:border-white/20 dark:bg-[#101612]/65 dark:text-white dark:hover:bg-[#18251c]"
+              >
+                Parcourir les plans <ArrowRight size={15} />
+              </Link>
+            </div>
+
+            <form onSubmit={handleSearch} className="mt-7 grid grid-cols-1 gap-2 rounded-2xl border border-[#1A3A2A]/10 bg-white/80 p-2 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-[#101612]/75 sm:grid-cols-[1fr_1fr_auto]">
+              <label className="sr-only" htmlFor="plans-hero-style">Style architectural</label>
+              <select
+                id="plans-hero-style"
+                value={search.style}
+                onChange={(e) => setSearch(p => ({ ...p, style: e.target.value }))}
+                className="h-11 min-w-0 rounded-xl bg-transparent px-3 text-sm text-[#1A3A2A] outline-none dark:text-slate-100 [&>option]:text-slate-900"
+              >
+                <option value="">Tous les styles</option>
+                {STYLES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+              <label className="sr-only" htmlFor="plans-hero-bedrooms">Nombre de chambres</label>
+              <select
+                id="plans-hero-bedrooms"
+                value={search.bedrooms}
+                onChange={(e) => setSearch(p => ({ ...p, bedrooms: e.target.value }))}
+                className="h-11 min-w-0 rounded-xl bg-transparent px-3 text-sm text-[#1A3A2A] outline-none dark:text-slate-100 [&>option]:text-slate-900"
+              >
+                <option value="">Chambres</option>
+                {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}+ chambres</option>)}
+              </select>
+              <button
+                type="submit"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3A7D44] px-5 text-sm font-bold text-white transition hover:bg-[#2D6235]"
+              >
+                <Search size={15} />
+                Rechercher
+              </button>
+            </form>
+
+            <div className="mt-7 max-w-md">
+              <div className="flex items-center justify-between gap-2">
+                {HERO_PHASES.map((step, index) => {
+                  const active = phase === index;
+                  const done = phase > index;
+                  return (
+                    <button
+                      key={step.title}
+                      type="button"
+                      onClick={() => goToPhase(index)}
+                      aria-label={`Aller à l’étape ${step.title}`}
+                      aria-current={active ? 'step' : undefined}
+                      className="group min-w-0 flex-1 text-left"
+                    >
+                      <span className={`block h-[3px] rounded-full transition-colors duration-500 ${
+                        active ? 'bg-[#3A7D44]' : done ? 'bg-[#1A3A2A]/45 dark:bg-white/45' : 'bg-[#1A3A2A]/15 group-hover:bg-[#1A3A2A]/30 dark:bg-white/15 dark:group-hover:bg-white/30'
+                      }`} />
+                      <span className={`mt-2 block text-[9px] font-extrabold uppercase tracking-[0.08em] transition sm:text-[10px] sm:tracking-[0.12em] ${
+                        active ? 'text-[#3A7D44] dark:text-[#a6d39d]' : 'text-[#1A3A2A]/50 group-hover:text-[#1A3A2A]/80 dark:text-slate-400 dark:group-hover:text-slate-200'
+                      }`}>
+                        0{index + 1} · {step.title}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            ))}
+              <p key={phase} className="plan-rise-in mt-3 flex items-start gap-2 text-[13px] font-semibold leading-5 text-[#1A3A2A]/60 dark:text-slate-300">
+                <PhaseIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#3A7D44] dark:text-[#a6d39d]" />
+                {HERO_PHASES[phase].description}
+              </p>
+            </div>
+
+            <dl className="mt-7 flex max-w-md divide-x divide-[#1A3A2A]/12 dark:divide-white/15">
+              {[
+                [loading ? '—' : `${stats.plans}+`, 'Plans disponibles'],
+                [loading ? '—' : `${stats.architects}+`, 'Architectes vérifiés'],
+                ['100%', 'Béninois'],
+              ].map(([value, label], index) => (
+                <div key={label} className={index === 0 ? 'pr-4 sm:pr-6' : 'px-4 sm:px-6'}>
+                  <dt className="sr-only">{label}</dt>
+                  <dd className="font-display text-xl font-semibold leading-none sm:text-2xl">{value}</dd>
+                  <dd className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[#1A3A2A]/50 dark:text-slate-400 sm:text-[10px] sm:tracking-[0.12em]">{label}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
-          {/* Stats */}
-          <div className="mt-10 flex gap-8">
-            <div>
-              <div className="font-display text-2xl font-bold text-white">{loading ? '—' : stats.plans}+</div>
-              <div className="text-xs text-white/50">Plans disponibles</div>
+          <div className="hidden lg:block lg:col-span-7" aria-hidden="true" />
+        </div>
+
+        <div className="relative z-20 mx-auto w-full max-w-7xl px-4 pb-6 sm:px-8 lg:absolute lg:bottom-7 lg:left-1/2 lg:-translate-x-1/2 lg:pb-0">
+          <div className="ml-auto max-w-[560px] rounded-2xl border border-[#1A3A2A]/10 bg-white/85 p-4 shadow-xl shadow-[#1A3A2A]/10 backdrop-blur-xl dark:border-white/10 dark:bg-[#101612]/80">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <span className="flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#3A7D44] dark:text-[#a6d39d]">
+                  <Ruler className="h-3 w-3" /> Maquette 3D
+                </span>
+                <span key={styleIndex} className="plan-rise-in mt-1 block font-display text-base font-semibold leading-tight text-[#1A3A2A] dark:text-white">
+                  {selectedModel.name}
+                </span>
+                <span className="mt-0.5 block text-[10px] font-semibold text-[#1A3A2A]/60 dark:text-slate-400">
+                  {selectedModel.detail}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {!reducedMotion && (
+                  <button
+                    type="button"
+                    onClick={() => setPaused((value) => !value)}
+                    aria-label={paused ? 'Reprendre l’animation' : 'Mettre l’animation en pause'}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#3A7D44]/15 bg-white/85 text-[#1A3A2A] shadow-sm transition hover:bg-[#3A7D44]/10 dark:border-white/15 dark:bg-[#1A3A2A] dark:text-white"
+                  >
+                    {paused ? <Play className="ml-0.5 h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => goToPhase(0)}
+                  aria-label="Rejouer la boucle depuis le début"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#3A7D44]/15 bg-white/85 text-[#1A3A2A] shadow-sm transition hover:bg-[#3A7D44]/10 dark:border-white/15 dark:bg-[#1A3A2A] dark:text-white"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-            <div>
-              <div className="font-display text-2xl font-bold text-white">{loading ? '—' : stats.architects}+</div>
-              <div className="text-xs text-white/50">Architectes vérifiés</div>
+
+            <div className="mt-3 flex flex-wrap gap-1" role="group" aria-label="Choisir le modèle de maison">
+              {HERO_MODELS.map((model, index) => (
+                <button
+                  key={model.name}
+                  type="button"
+                  onClick={() => {
+                    setStyleIndex(index);
+                    goToPhase(0);
+                  }}
+                  aria-pressed={styleIndex === index}
+                  className={`rounded-full px-3 py-2 text-[9px] font-extrabold uppercase tracking-wide transition sm:text-[10px] ${
+                    styleIndex === index
+                      ? 'bg-[#3A7D44] text-white shadow'
+                      : 'text-[#1A3A2A]/65 hover:bg-[#3A7D44]/10 dark:text-slate-300 dark:hover:bg-white/10'
+                  }`}
+                >
+                  <span className="sm:hidden">{model.shortName}</span>
+                  <span className="hidden sm:inline">{model.name}</span>
+                </button>
+              ))}
             </div>
-            <div>
-              <div className="font-display text-2xl font-bold text-white">100%</div>
-              <div className="text-xs text-white/50">Béninois</div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1A3A2A]/10 pt-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#1A3A2A]/55 dark:border-white/10 dark:text-slate-400 sm:text-[10px]">
+              <span>Étape 0{phase + 1} · {HERO_PHASES[phase].title}</span>
+              <span>Transformation en boucle · 16 secondes</span>
             </div>
           </div>
         </div>
